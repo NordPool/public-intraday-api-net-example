@@ -37,6 +37,8 @@ dotnet run --project NPS.ID.PublicApi.DotNet.Client
 
 The program connects to both **Market Data** and **Trading** web services, subscribes to example topics, and demonstrates order message sending. See [ApplicationWorker.cs](NPS.ID.PublicApi.DotNet.Client/ApplicationWorker.cs) for the sequence of actions.
 
+The [configuration](https://developers.nordpoolgroup.com/reference/configuration) message includes `marketConfiguration` (tick size and lot size per market type, e.g. `XBID`, `Local`); the example logs it when the configuration subscription delivers a message.
+
 The WebSocket connector with heartbeat and token refresh logic is in [WebSocketConnector.cs](NPS.ID.PublicApi.DotNet.Client/Connection/WebSocketConnector.cs). Heartbeat interval is configurable via the **HeartbeatOutgoingInterval** property in appsettings.json. Port 443 must be open in your firewall.
 
 ---
