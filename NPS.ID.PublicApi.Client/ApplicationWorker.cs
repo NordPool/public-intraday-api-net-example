@@ -159,7 +159,28 @@ public class ApplicationWorker
     {
         var configurationsSubscription = _subscribeRequestBuilder.CreateConfiguration();
         var subscription = await client.SubscribeAsync<ConfigurationRow>(configurationsSubscription, cancellationToken);
-        ReadSubscriptionChannel(client.ClientTarget, subscription, cancellationToken);
+        ReadSubscriptionChannel(client.ClientTarget, subscription, cancellationToken,
+            configurations => LogMarketConfiguration(client.ClientTarget, configurations));
+    }
+
+    private void LogMarketConfiguration(WebSocketClientTarget clientTarget,
+        IEnumerable<ConfigurationRow> configurations)
+    {
+        foreach (var configuration in configurations)
+        {
+            if (configuration.MarketConfiguration is null || configuration.MarketConfiguration.Count == 0)
+            {
+                _logger.LogInformation("[{clientTarget}] No market configuration received.", clientTarget);
+                continue;
+            }
+
+            foreach (var (marketType, marketConfiguration) in configuration.MarketConfiguration)
+            {
+                _logger.LogInformation(
+                    "[{clientTarget}] Market configuration for {MarketType}: tick size {TickSize}, lot size {LotSize}.",
+                    clientTarget, marketType, marketConfiguration?.TickSize, marketConfiguration?.LotSize);
+            }
+        }
     }
 
     private async Task SubscribeOrderExecutionReportAsync(IClient client, PublishingMode publishingMode,
@@ -440,7 +461,8 @@ public class ApplicationWorker
     }
     
     private void ReadSubscriptionChannel<TValue>(WebSocketClientTarget clientTarget,
-        ISubscription<TValue> subscription, CancellationToken cancellationToken)
+        ISubscription<TValue> subscription, CancellationToken cancellationToken,
+        Action<IReadOnlyCollection<TValue>> onMessage = null)
     {
         _ = Task.Run(async () =>
         {
@@ -463,6 +485,8 @@ public class ApplicationWorker
                 _logger.LogInformation(
                     "[{clientTarget}][Frame({SubscriptionId}):Response] {ResponseString}", clientTarget,
                     subscription.Id, responseString);
+
+                onMessage?.Invoke(message.Data);
             }
         }, cancellationToken);
     }
